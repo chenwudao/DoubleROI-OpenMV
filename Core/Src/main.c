@@ -89,7 +89,7 @@ typedef struct{
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#define MOTOR_CPR 1040
+#define MOTOR_CPR 40000
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -124,6 +124,9 @@ uint16_t tof_dis1_l = 8192;
 uint16_t tof_dis2_l = 8192;
 uint16_t tof_dis1_ll = 8192;
 uint16_t tof_dis2_ll = 8192;
+
+
+int my_carstate=0;
 
 
 float ang_tar = 0.0f;
@@ -171,6 +174,7 @@ int tim4_cnt = 0;
 
 int8_t CAR_STATE = 1;
 
+uint16_t case1_cnt = 0;
 uint16_t case2_cnt = 0;
 uint16_t case3_cnt = 0;
 uint16_t case4_cnt = 0;
@@ -180,11 +184,19 @@ uint16_t case7_cnt = 0;
 
 uint16_t tof_cnt = 0;
 
+//for debug, our var is declined. so we set a var to increase the speed to be happy. 
+uint16_t rate = 4;
+
 float tmp_tar = 0.0f;
 int uart_cnt = 0;
 
 int16_t stop_cnt = 0;
 uint16_t stop_code = 0;
+uint16_t high_speed_cnt = 0;
+uint16_t cnt_max = 0;
+uint16_t high_speed_code = 0;
+
+uint16_t test_cnt = 0;
 
 uint16_t imu_cnt = 0;
 /* USER CODE END PV */
@@ -232,7 +244,8 @@ void PID_updParam(PID_t *pid){
 void PID_updInput(){
   rtU.ctrl_mode = pid_param.mode;
   rtU.angle_tar = ang_tar;
-  rtU.angle_real = imu_data.yaw;
+	if (CAR_STATE == 8 || CAR_STATE == 9)	rtU.angle_real = imu_data.yaw;
+	else rtU.angle_real = 0;
   rtU.leftRpm_real = motor_left.speed_real;
   rtU.rightRpm_real = motor_right.speed_real;
   rtU.leftRpm_tar = motor_left.speed_tar;
@@ -281,7 +294,7 @@ void tof_getDis(){
   tof_dis1_ll = tof_dis1_l;
   tof_dis1_l = tof_dis1;
   tof_dis1 = readRangeContinuousMillimeters(&statInfo);
-  //HAL_Delay(5);
+//  HAL_Delay(5);
   VL53L0X_I2C_Handler = hi2c2;
   tof_dis2_ll = tof_dis2_l;
   tof_dis2_l = tof_dis2;
@@ -357,63 +370,83 @@ void motor_updPID(){
 
 
 void lineTrack_update(){   //从上到下为编�?8�?1
-  if(HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_11) == 1){        //PA11
+  if(HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_11) == 0){        //PA11
     if(track_state[7]<20)track_state[7]+=2.4;
   }else{
-    if(track_state[7]>0)track_state[7]-=1;
+    if(track_state[7]>0)track_state[7]=0;
   }
-  if(HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_12) == 1){  //PA12
+    // track_state[7] = 20;
+  if(HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_10) == 0){  //PA12
     if(track_state[6]<20)track_state[6]+=2.1;
   }else{
-    if(track_state[6]>0)track_state[6]-=1.2;
+    if(track_state[6]>0)track_state[6]=0;
   }
-  if(HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_15) == 1){  //PA15
+	// track_state[6] = 20;
+  if(HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_15) == 0){  //PA15
     if(track_state[5]<20)track_state[5]+=2;
   }else{
-    if(track_state[5]>0)track_state[5]--;
+    if(track_state[5]>0)track_state[5]=0;
   }
-  if(HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_3) == 1){   //PB3
+  if(HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_3) == 0){   //PB3
     if(track_state[4]<20)track_state[4]+=2;
   }else{
-    if(track_state[4]>0)track_state[4]-=1.3;
+    if(track_state[4]>0)track_state[4]=0;
   }
 
-  if(HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_4) == 1){   //PB4
+  if(HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_4) == 0){   //PB4
     if(track_state[3]<20)track_state[3]+=2;
   }else{
-    if(track_state[3]>0)track_state[3]-=1.3;
+    if(track_state[3]>0)track_state[3]=0;
   }
 
-  if(HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_5) == 1){   //PB5
+  if(HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_5) == 0){   //PB5
     if(track_state[2]<20)track_state[2]+=2;
   }else{
-    if(track_state[2]>0)track_state[2]--;
+    if(track_state[2]>0)track_state[2]=0;
   }
     
-  if(HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_1) == 1){   //PB1
+  if(HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_1) == 0){   //PB1
     if(track_state[1]<20)track_state[1]+=2.1;
   }else{
-    if(track_state[1]>0)track_state[1]-=1.2;
+    if(track_state[1]>0)track_state[1]=0;
   }
     
-  if(HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_0) == 1){   //PB0
+  if(HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_0) == 0){   //PB0
     if(track_state[0]<20)track_state[0]+=2.4;
   }else{
-    if(track_state[0]>0)track_state[0]-=1;
+    if(track_state[0]>0)track_state[0]=0;
   }
+	
   
-  if(track_state[0] && track_state[1] && track_state[2] && track_state[3] && track_state[4] && track_state[5] && track_state[6] && track_state[7]){
-//    if(stop_flag == 0){
-//      stop_flag = 1;
-//    }
-    stop_cnt++;
+  if(track_state[0] && track_state[1] && track_state[2] && track_state[3] && track_state[4] && track_state[5] && track_state[6] && track_state[7] && case1_cnt>5000)
+  {
+    
+	  stop_cnt++;
+		if (stop_cnt > cnt_max){
+			cnt_max = stop_cnt;
+		}
   }else{
     if(stop_cnt>0)stop_cnt -= 1;
   }
-//  
-  if(stop_cnt >= 45 && CAR_STATE == 1){
+  
+  if(stop_cnt >= 28 && CAR_STATE == 1){
     stop_cnt = 0;
     stop_code ++;
+  }
+  
+  if(!track_state[0] && !track_state[1] && !track_state[2] && !track_state[3] && !track_state[4] && !track_state[5] && !track_state[6] && !track_state[7]){
+  //    if(stop_flag == 0){
+  //      stop_flag = 1;
+  //    }
+		high_speed_cnt++;
+	}else{
+    if(high_speed_cnt>0) high_speed_cnt -= 1;
+  }
+	
+	
+	if(high_speed_cnt >= 45 && CAR_STATE == 1 && high_speed_code == 1){
+    high_speed_cnt = 0;
+    high_speed_code ++;
   }
 
 //  if(stop_flag){
@@ -430,6 +463,7 @@ void lineTrack_update(){   //从上到下为编�?8�?1
   line_track = track_state[0]*-130 + track_state[1]*-65 + track_state[2]*-40 + 
 								track_state[3]*-10 + track_state[4]*10 + track_state[5]*40+ 
 								track_state[6]*65 + track_state[7]*130;
+	
   if(line_track < -600000)line_track = -600000;
   if(line_track > 600000)line_track = 600000;
 }
@@ -446,7 +480,6 @@ void lineTrack_update(){   //从上到下为编�?8�?1
   * @retval int
   */
 int main(void)
-
 {
 
   /* USER CODE BEGIN 1 */
@@ -533,10 +566,11 @@ int main(void)
     //HAL_UART_Transmit_IT(&huart2, uart2_tx_buffer, size);
     
     tof_getDis();
+
     switch(CAR_STATE){
     case 0:
-        motor_right.speed_tar = 165;
-        motor_left.speed_tar = -165;
+        motor_right.speed_tar = 600;
+        motor_left.speed_tar = -600;
         HAL_Delay(750);
         pid_param.mode = 2;
         ang_tar = 0.0f;
@@ -546,7 +580,7 @@ int main(void)
     case 1:        //直行    
         
     
-        if((tof_dis2+tof_dis2_l+tof_dis2_ll)/3 <= 330){
+        if((tof_dis2+tof_dis2_l+tof_dis2_ll)/3 <= 200){
             motor_right.speed_tar = 135;
             motor_left.speed_tar = -135;
             PID_updInput(); 
@@ -559,7 +593,7 @@ int main(void)
             break;
         }
         
-        if((tof_dis1+tof_dis1_l+tof_dis1_ll)/3 <= 330){  //970 210
+        if((tof_dis1+tof_dis1_l+tof_dis1_ll)/3 <= 200){  //970 210
             
             motor_right.speed_tar = 135;
             motor_left.speed_tar = -135;
@@ -572,103 +606,156 @@ int main(void)
               CAR_STATE = 5;
             break;
         }
+//				if(test_cnt%1000 == 150){
+//					//            
+//            motor_right.speed_tar = 135;
+//            motor_left.speed_tar = -135;
+//            PID_updInput();
+////            HAL_Delay(300);
+////            motor_right.speed_tar = 0;
+////            motor_left.speed_tar = 0;
+////            HAL_Delay(300);
+//            //CAR_STATE = 5;
+//              CAR_STATE = 2;
+//				}
+//				if(test_cnt%1000 == 650){
+//	          motor_right.speed_tar = 135;
+//            motor_left.speed_tar = -135;
+//            PID_updInput(); 
+////            HAL_Delay(300);
+////            motor_right.speed_tar = 0;
+////            motor_left.speed_tar = 0;
+////            HAL_Delay(300);
+//            //CAR_STATE = 2;
+//            CAR_STATE = 5;
+//				}
+//				test_cnt ++;
         break;
-    case 2:        
-        if(case2_cnt > 150){
+    case 2:
+        if(case2_cnt > 300){
           
           pid_param.mode = 2;
-          tmp_tar = ang_ori+37.0f; 
+          //tmp_tar = ang_ori+25.0f; 
+					tmp_tar = 50.0f;
           if(tmp_tar > 360)tmp_tar-=360;
           ang_tar = tmp_tar;
+
           case2_cnt = 0;
-          HAL_Delay(100);
+          HAL_Delay(50);
           pid_param.mode = 1;
             case2_cnt = 0;
-            motor_right.speed_tar = 133;
-            motor_left.speed_tar = -195;
+            motor_right.speed_tar = 133*rate;
+            motor_left.speed_tar = -370*rate;
             CAR_STATE = 3;
+        }
+				for(int i = 0; i < 8; i++){
+            uart2_rx_buffer[i] = 0;
         }
         //if(case2_cnt > 450){
             
         //}
         break;
     case 3:        //绕障（右侧）
-        if(case3_cnt > 150 && HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_11) == 1){ 
+        if(case3_cnt > 500 && HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_0) == 0){ 
             CAR_STATE = 4;
             case3_cnt = 0;
         }
+				for(int i = 0; i < 8; i++){
+            uart2_rx_buffer[i] = 0;
+        }
         break;
     case 4:        //回转（右侧）
-        HAL_Delay(50);
+        HAL_Delay(145);
         pid_param.mode = 2;
-        ang_tar = ang_ori;
-        if(case4_cnt > 150){
+        //ang_tar = ang_ori;
+				ang_tar = 40.0f;
+        if(case4_cnt > 320){
             case4_cnt = 0;
             CAR_STATE = 1;
+						HAL_Delay(100);
+        }
+				for(int i = 0; i < 8; i++){
+            uart2_rx_buffer[i] = 0;
         }
         break;
     case 5:        //左侧转向
-        if(case5_cnt > 150){
+        if(case5_cnt > 300){
           pid_param.mode = 2;
-          tmp_tar = ang_ori-35.0f; 
+          //tmp_tar = ang_ori-25.0f; 
+					tmp_tar = -90.0f;
           if(tmp_tar < 0)tmp_tar+=360;
           ang_tar = tmp_tar;
           case5_cnt = 0;
-          HAL_Delay(100);
+          HAL_Delay(150);
           pid_param.mode = 1;
           case5_cnt = 0;
-          motor_right.speed_tar = 195; 
-          motor_left.speed_tar = -133;
+          motor_right.speed_tar = 200*rate; 
+          motor_left.speed_tar = -133*rate;
           CAR_STATE = 6;
+        }
+				for(int i = 0; i < 8; i++){
+            uart2_rx_buffer[i] = 0;
         }
         //if(case5_cnt > 450){
             
         //}
         break;
     case 6:        //绕障（左侧）
-        if(case6_cnt > 150 && HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_0) == 1){ 
+        if(case6_cnt > 400 && HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_10) == 0){ 
             CAR_STATE = 7;
             case6_cnt = 0;
         }
+				for(int i = 0; i < 8; i++){
+            uart2_rx_buffer[i] = 0;
+        }
         break;
     case 7:        //回转（左侧）
-        HAL_Delay(50);
+        HAL_Delay(145);
         pid_param.mode = 2;
-        ang_tar = ang_ori;
-        if(case7_cnt > 450){
+        //ang_tar = ang_ori;
+				ang_tar = -90.0f;
+        if(case7_cnt > 165){
             case7_cnt = 0;
             CAR_STATE = 1;
+						HAL_Delay(100);
+        }
+				for(int i = 0; i < 8; i++){
+            uart2_rx_buffer[i] = 0;
         }
         break;
     case 8:
+				ang_real = imu_data.yaw;
         pid_param.mode = 1;
-        motor_right.speed_tar = 180;
-        motor_left.speed_tar = -180;
-        HAL_Delay(1300);
-        motor_right.speed_tar = 0;
-        motor_left.speed_tar = 0;
-        HAL_Delay(100);
-        pid_param.mode = 2;
-        //tmp_tar = ang_ori-90.0f;  
-        //if(tmp_tar < 0)tmp_tar+=360;
-        ang_tar = 90.0f;
-        HAL_Delay(600);
-        //CAR_STATE = 9;
-        pid_param.mode = 1;
-        motor_right.speed_tar = 120;
-        motor_left.speed_tar = -120;
-        HAL_Delay(1100);
-        CAR_STATE = 1;
-        break;
-    case 9:
-        motor_right.speed_tar = 150;
-        motor_left.speed_tar = -150;
-        HAL_Delay(1200);
+        motor_right.speed_tar = 900;
+        motor_left.speed_tar = -1100;
+        HAL_Delay(200);
         motor_right.speed_tar = 0;
         motor_left.speed_tar = 0;
         HAL_Delay(200);
         pid_param.mode = 2;
-        ang_tar = 0.0f;
+        //tmp_tar = ang_ori-90.0f;  
+        //if(tmp_tar < 0)tmp_tar+=360;
+        ang_tar = 75.0f;
+        HAL_Delay(600);
+        //CAR_STATE = 9;
+        pid_param.mode = 1;
+        motor_right.speed_tar = 900;
+		    //motor_left.speed_tar = -900;
+        motor_left.speed_tar = -1100;
+        HAL_Delay(700);
+        CAR_STATE = 1;
+				high_speed_code += 1;
+        break;
+    case 9:
+				ang_real = imu_data.yaw;
+        motor_right.speed_tar = 600;
+        motor_left.speed_tar = -700;
+        HAL_Delay(1000);
+        motor_right.speed_tar = 0;
+        motor_left.speed_tar = 0;
+        HAL_Delay(200);
+        pid_param.mode = 2;
+        ang_tar = -10.0f;
         HAL_Delay(800);
         pid_param.mode = 1;
         CAR_STATE = 1;
@@ -763,37 +850,45 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart){
 }
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim){
   if(htim->Instance == TIM4){
-    if(stop_code == 2 ){
-//      if(imu_data.yaw < 20 ||  imu_data.yaw > 340){
+    if(stop_code == 1 ){
+      if(imu_data.yaw < 20 ||  imu_data.yaw > 340){
         CAR_STATE = 0;
-        stop_code = 1;
-//      }else{
-//        CAR_STATE = 9;
-//        stop_code = 1;
-//      }
+        stop_code = 0;
+      }else{
+        stop_code = 0;
+      }
     }
-//    if(stop_code == 3){
-//      CAR_STATE = 0;
-//    }
+		if(high_speed_code == 2){
+			high_speed_code = 0;
+			CAR_STATE = 9;
+		}
 		switch(CAR_STATE){
 			case 0:
 				case2_cnt = 0;
 				break;
       case 1:
+				case1_cnt++;
         if(imu_data.yaw > 80 && imu_data.yaw < 100){
           imu_cnt = 2;
+					for(int i = 0; i < 8; i++){
+            uart2_rx_buffer[i] = 0;
+          }
         }
         if(imu_cnt == 2 && imu_data.yaw > 160 && imu_data.yaw < 200){
           imu_cnt = 3;
+          // 第一次imu_cnt=3时清空uart2_rx_buffer，避免OpenMV误检测数据
+          for(int i = 0; i < 8; i++){
+            uart2_rx_buffer[i] = 0;
+          }
         }
         pid_param.mode = 1;
-        ang_real = imu_data.yaw;
+				ang_real = 0;
 				ang_ori = ang_real;
         lineTrack_update();
         
 
-          motor_right.speed_tar = 255-rtY.track_output;
-          motor_left.speed_tar = -255-rtY.track_output;
+          motor_right.speed_tar = 900+rtY.track_output*1.3;
+          motor_left.speed_tar = -1000+rtY.track_output*1.3;
         
         break;
 			case 2:
@@ -814,6 +909,12 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim){
       case 7:
         case7_cnt ++;
         break;
+			case 8:
+				ang_real = imu_data.yaw;
+				break;
+			case 9:
+				ang_real = imu_data.yaw;
+				break;
 			default:
 				break;
 		}
